@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard Admin - SmartAccess</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    *{font-family:'Segoe UI',sans-serif}
+    .sidebar{width:250px}.content{margin-left:250px}
+    @media(max-width:768px){.sidebar{display:none}.content{margin-left:0}}
+
+    @keyframes slideIn {from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+    .notif-enter{animation:slideIn .35s ease-out}
+    .notif-box{box-shadow:0 8px 20px rgba(0,0,0,.12)}
+  </style>
+</head>
+<body class="bg-gray-100">
+  <!-- Sidebar -->
+  <div class="sidebar fixed h-full bg-white shadow-lg">
+    <div class="p-6">
+      <div class="flex items-center mb-8">
+        <div class="bg-blue-600 p-2 rounded-lg"><i class="fas fa-id-card-alt text-white"></i></div>
+        <span class="ml-3 font-bold text-xl">SmartAccess</span>
+      </div>
+
+      <nav class="space-y-2">
+        <a href="dashboard-admin.html" class="flex items-center p-3 bg-blue-50 text-blue-600 rounded-lg">
+          <i class="fas fa-tachometer-alt w-6"></i><span class="ml-3">Dashboard</span>
+        </a>
+        <a href="employees.html" class="flex items-center p-3 text-gray-700 hover:bg-gray-100 rounded-lg">
+          <i class="fas fa-users w-6"></i><span class="ml-3">Employés</span>
+        </a>
+        <a href="devices.html" class="flex items-center p-3 text-gray-700 hover:bg-gray-100 rounded-lg">
+          <i class="fas fa-rss w-6"></i><span class="ml-3">ESP32</span>
+        </a>
+        <a href="access-logs.html" class="flex items-center p-3 text-gray-700 hover:bg-gray-100 rounded-lg">
+          <i class="fas fa-history w-6"></i><span class="ml-3">Historique</span>
+        </a>
+      </nav>
+
+      <div class="mt-12 p-4 bg-gray-900 text-white rounded-lg">
+        <p class="text-sm mb-3">🎯 Test Rapide</p>
+        <select id="testBadge" class="w-full p-2 bg-gray-800 rounded text-sm mb-2">
+          <option value="EMP001">EMP001 - Test 1</option>
+          <option value="EMP002">EMP002 - Test 2</option>
+          <option value="INVALID">Badge invalide</option>
+        </select>
+        <button onclick="testScan()" class="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded text-sm mb-2">
+          <i class="fas fa-rss mr-1"></i> Tester
+        </button>
+
+        <button id="enableAlertsBtn" onclick="enableAlerts()" class="w-full bg-green-600 hover:bg-green-700 py-2 rounded text-sm">
+          <i class="fas fa-bell mr-1"></i> Activer alertes (son & vibration)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div id="notifications" class="fixed top-5 right-5 space-y-3 z-50"></div>
+
+  <!-- Content -->
+  <div class="content min-h-screen">
+    <div class="bg-white shadow-sm p-4">
+      <div class="flex justify-between items-center">
+        <h1 class="text-2xl font-bold">Tableau de Bord</h1>
+        <div class="flex items-center space-x-4">
+          <span id="userInfo" class="text-gray-600">Admin</span>
+          <button onclick="logout()" class="text-red-600 hover:text-red-800"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-6">
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-8">
+        <h2 class="text-xl font-bold text-blue-800 mb-2">👋 Bienvenue sur SmartAccess</h2>
+        <p class="text-blue-700">Commencez par ajouter des employés et configurer vos ESP32.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-xl shadow p-6 text-center">
+          <div class="text-3xl font-bold text-gray-800 mb-2" id="totalEmployees">0</div>
+          <p class="text-gray-600">Employés</p>
+        </div>
+        <div class="bg-white rounded-xl shadow p-6 text-center">
+          <div class="text-3xl font-bold text-gray-800 mb-2" id="totalDevices">0</div>
+          <p class="text-gray-600">Appareils</p>
+        </div>
+        <div class="bg-white rounded-xl shadow p-6 text-center">
+          <div class="text-3xl font-bold text-gray-800 mb-2" id="todayAccess">0</div>
+          <p class="text-gray-600">Accès Aujourd'hui</p>
+        </div>
+        <div class="bg-white rounded-xl shadow p-6 text-center">
+          <div class="text-3xl font-bold text-gray-800 mb-2" id="onlineDevices">0</div>
+          <p class="text-gray-600">En ligne</p>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-8 mb-8">
+        <div class="bg-white rounded-xl shadow p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold">Employés récents</h2>
+            <a href="employees.html" class="text-blue-600 text-sm">Ajouter →</a>
+          </div>
+          <div id="employeesList" class="text-center py-8 text-gray-500">
+            <i class="fas fa-users text-3xl mb-3 text-gray-300 block"></i>
+            <p>Aucun employé</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow p-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold">Activité récente</h2>
+            <a href="access-logs.html" class="text-blue-600 text-sm">Voir tout →</a>
+          </div>
+          <div id="activityList" class="text-center py-8 text-gray-500">
+            <i class="fas fa-history text-3xl mb-3 text-gray-300 block"></i>
+            <p>Aucune activité</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl shadow p-6">
+        <h2 class="text-lg font-bold mb-4">🚀 Pour commencer</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <a href="employees.html" class="p-4 border rounded-lg hover:bg-blue-50 text-center">
+            <div class="bg-blue-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+              <i class="fas fa-user-plus text-blue-600"></i>
+            </div>
+            <h3 class="font-medium">Ajouter un employé</h3>
+            <p class="text-sm text-gray-600">Créez un nouveau badge RFID</p>
+          </a>
+
+          <a href="devices.html" class="p-4 border rounded-lg hover:bg-green-50 text-center">
+            <div class="bg-green-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+              <i class="fas fa-rss text-green-600"></i>
+            </div>
+            <h3 class="font-medium">Configurer ESP32</h3>
+            <p class="text-sm text-gray-600">Connectez votre lecteur RFID</p>
+          </a>
+
+          <button onclick="testSystem()" class="p-4 border rounded-lg hover:bg-purple-50 text-center">
+            <div class="bg-purple-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+              <i class="fas fa-play text-purple-600"></i>
+            </div>
+            <h3 class="font-medium">Tester le système</h3>
+            <p class="text-sm text-gray-600">Simulation sans matériel</p>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- sons (externes) -->
+  <audio id="successSound" preload="auto">
+    <source src="https://actions.google.com/sounds/v1/cartoon/positive_ding.ogg" type="audio/ogg">
+  </audio>
+  <audio id="errorSound" preload="auto">
+    <source src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" type="audio/ogg">
+  </audio>
+
+  <script>
+    // ---------- state ----------
+    let employees = [];
+    let devices = [];
+    let accessLogs = [];
+    let lastLogId = null;
+    let alertsEnabled = false;
+
+    // ---------- helper ----------
+    function isoDateYMD(date) {
+      // renvoie YYYY-MM-DD d'un timestamp ISO (ou Date)
+      try {
+        const d = new Date(date);
+        return d.toISOString().slice(0,10);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // ---------- load data ----------
+    async function loadData() {
+      try {
+        const [empRes, devRes, logRes] = await Promise.all([
+          fetch('/api/employees'),
+          fetch('/api/devices'),
+          // on charge plus d'éléments pour calculer "aujourd'hui"
+          fetch('/api/access-logs?limit=500')
+        ]);
+
+        const empData = await empRes.json();
+        const devData = await devRes.json();
+        const logData = await logRes.json();
+
+        employees = empData.success ? empData.employees : [];
+        devices = devData.success ? devData.devices : [];
+        accessLogs = logData.success ? logData.logs : [];
+
+        // update lastLogId
+        if (accessLogs.length > 0 && accessLogs[0].id) lastLogId = accessLogs[0].id;
+
+        updateUI();
+      } catch (err) {
+        console.error('loadData error', err);
+      }
+    }
+
+    // ---------- update UI ----------
+    function updateUI() {
+      document.getElementById('totalEmployees').textContent = employees.length;
+      document.getElementById('totalDevices').textContent = devices.length;
+
+      // -- calcul "aujourd'hui" en ISO YYYY-MM-DD
+      const todayYMD = new Date().toISOString().slice(0,10);
+      const todayLogs = accessLogs.filter(log => {
+        const d = isoDateYMD(log.timestamp);
+        return d === todayYMD;
+      });
+      document.getElementById('todayAccess').textContent = todayLogs.length;
+
+      const onlineCount = devices.filter(d => d.status === 'online').length;
+      document.getElementById('onlineDevices').textContent = onlineCount;
+
+      // -- employés récents
+      const empList = document.getElementById('employeesList');
+      if (employees.length === 0) {
+        empList.innerHTML = `<div class="text-center py-8 text-gray-500"><i class="fas fa-users text-3xl mb-3 text-gray-300 block"></i><p>Aucun employé</p></div>`;
+      } else {
+        let html = '';
+        employees.slice(0,3).forEach(emp => {
+          const initials = emp.name ? emp.name.split(' ').map(n=>n[0]).join('').substring(0,2) : 'U';
+          html += `<div class="flex items-center p-3 border-b">
+            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3 text-blue-700 font-bold">${initials}</div>
+            <div><p class="font-medium">${emp.name}</p><p class="text-sm text-gray-600">${emp.badgeId}</p></div>
+          </div>`;
+        });
+        empList.innerHTML = html;
+      }
+
+      // -- activité récente
+      const actList = document.getElementById('activityList');
+      if (accessLogs.length === 0) {
+        actList.innerHTML = `<div class="text-center py-8 text-gray-500"><i class="fas fa-history text-3xl mb-3 text-gray-300 block"></i><p>Aucune activité</p></div>`;
+      } else {
+        let html = '';
+        accessLogs.slice(0,3).forEach(log => {
+          const time = new Date(log.timestamp);
+          const name = log.employeeName || log.badgeId || 'Inconnu';
+          html += `<div class="flex items-center p-3 border-b">
+            <div class="${log.status === 'success' ? 'text-green-600' : 'text-red-600'} mr-3"><i class="fas fa-${log.status === 'success' ? 'check' : 'times'}"></i></div>
+            <div class="flex-grow"><p class="font-medium">${name}</p><p class="text-sm text-gray-600">${time.toLocaleTimeString()}</p></div>
+          </div>`;
+        });
+        actList.innerHTML = html;
+      }
+    }
+
+    // ---------- notifications ----------
+    function showNotificationBox(title, message, type='success') {
+      const container = document.getElementById('notifications');
+      const box = document.createElement('div');
+      box.className = `flex items-center gap-3 p-3 rounded-lg text-white notif-box notif-enter ${type==='success' ? 'bg-green-600' : 'bg-red-600'}`;
+      box.style.minWidth = '260px';
+      box.innerHTML = `<div class="text-2xl pl-1">${type==='success' ? '<i class="fas fa-check-circle"></i>' : '<i class="fas fa-times-circle"></i>'}</div>
+        <div class="flex-1"><div class="font-bold">${title}</div><div class="text-sm opacity-90">${message}</div></div>
+        <div class="pl-2 cursor-pointer" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></div>`;
+      container.appendChild(box);
+      setTimeout(()=>{ if(box.parentElement) box.remove() },6000);
+    }
+
+    function showLogNotification(log) {
+      const isSuccess = log.status === 'success';
+      const name = log.employeeName || log.badgeId || 'Inconnu';
+      const title = isSuccess ? 'Accès autorisé' : 'Accès refusé';
+      const message = `${name} — ${new Date(log.timestamp).toLocaleTimeString()}`;
+      showNotificationBox(title, message, isSuccess ? 'success' : 'error');
+
+      if (alertsEnabled) {
+        try {
+          const audio = document.getElementById(isSuccess ? 'successSound' : 'errorSound');
+          audio.currentTime = 0; audio.play().catch(()=>{});
+        } catch(e){}
+        if (navigator.vibrate) navigator.vibrate(isSuccess?[60,20,60]:[200]);
+      }
+    }
+
+    // poll newest scan
+    async function checkNewScan() {
+      try {
+        const res = await fetch('/api/access-logs?limit=1');
+        const data = await res.json();
+        if (!data.success) return;
+        const logs = data.logs || [];
+        if (logs.length===0) return;
+        const log = logs[0];
+        if (!lastLogId || log.id !== lastLogId) {
+          lastLogId = log.id;
+          showLogNotification(log);
+          // refresh full data set to update counters
+          await loadData();
+        }
+      } catch(err){
+        // silent
+      }
+    }
+
+    // enable alerts
+    function enableAlerts() {
+      alertsEnabled = true;
+      const s = document.getElementById('successSound'), e = document.getElementById('errorSound');
+      s.play().then(()=>s.pause()).catch(()=>{}); e.play().then(()=>e.pause()).catch(()=>{});
+      showNotificationBox('Alertes activées','Son & vibration activés','success');
+      const btn = document.getElementById('enableAlertsBtn'); if(btn){btn.innerText='Alertes activées'; btn.disabled=true; btn.classList.add('opacity-70')}
+      if ("Notification" in window && Notification.permission!=='granted') Notification.requestPermission();
+    }
+
+    // simulate single badge scan (for testing)
+    async function testScan(){
+      const badgeId = document.getElementById('testBadge').value;
+      try {
+        const res = await fetch('/api/simulate-rfid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({badgeId})});
+        const data = await res.json();
+        if (data.success && data.log) {
+          showLogNotification(data.log);
+          await loadData();
+          showNotificationBox('Simulation', `Accès autorisé: ${data.log.employeeName || data.log.badgeId}`, 'success');
+        } else {
+          showNotificationBox('Simulation', data.message || 'Accès refusé', 'error');
+          await loadData();
+        }
+      } catch(err){
+        showNotificationBox('Erreur', 'Impossible contacter le serveur', 'error');
+      }
+    }
+
+    // simple system test
+    async function testSystem(){
+      try {
+        await fetch('/api/employees',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:"Test Utilisateur",badgeId:"TEST001",department:"Test",status:"active"})});
+        await fetch('/api/devices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:"ESP32 Test",deviceId:"ESP-TEST-1",location:"Porte test"})});
+        for(let i=0;i<3;i++){ await fetch('/api/simulate-rfid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({badgeId:"TEST001"})}); await new Promise(r=>setTimeout(r,900)); }
+        showNotificationBox('Test','Données de test ajoutées','success'); await loadData();
+      } catch(e){ showNotificationBox('Erreur','Echec test système','error'); }
+    }
+
+    function logout(){ if(confirm("Se déconnecter ?")) window.location.href="../index.html"; }
+
+    // init
+    document.addEventListener('DOMContentLoaded', ()=>{
+      loadData();
+      setInterval(loadData,30000);
+      setInterval(checkNewScan,2000);
+    });
+  </script>
+<script src="/notifications.js"></script>  
+</body>
+</html>
